@@ -1,0 +1,279 @@
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 1
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+C o m p i l a t i o n
+
+
+      Maddie Witte
+      maddie.witte@usu.edu
+      CEE 6410
+      November, 2026
+       
+      Homework 3: Linear Programming in GAMS
+       
+       
+      Problem:
+      Maximizing profits from irrigation below a reservoir.
+       
+       
+      A farmer is using a diversion from a reservoir to water his crops. The reservoir has an intial storage 3,000 af and a maximum capacity 9,000 af. Any water over the
+      storage capacity is spilled to a river. The final storage must be 3,000 af or more. The inflow and economic benefits are found in the table below.
+       
+                  Inflow af   Irrigation Benefits $/af
+      June        5000        150
+      July        3200        170
+      August      2000        425
+       
+  23   
+  24  * Define sets
+  25  Sets t months /Jun, Jul, Aug/
+  26       l locations /Sto, Div, Spl/;
+  27   
+  28  * Define parameters
+  29  Parameters I(t) inflow af /Jun 5000, Jul 3200, Aug 2000/
+  30             b(t) benefit $ per af /Jun 150, Jul 170, Aug 425/;
+  31   
+  32   
+  33  Scalars C capacity af /9000/, S0 initial storage af /3000/;
+  34   
+  35   
+  36  Positive Variable Vol(l,t) volume af;
+  37   
+  38  Variable Z total benefit $;
+  39   
+  40  Equations Obj, Bal(t), Cap(t), EndSto(t);
+  41  Obj.. Z =e= sum(t, b(t)*Vol('Div',t));
+  42  Bal(t).. Vol('Sto',t) =e= S0$(ord(t)=1) + Vol('Sto',t-1)
+  43           + I(t) - Vol('Div',t) - Vol('Spl',t);
+  44  Cap(t).. Vol('Sto',t) =l= C;
+  45  EndSto(t)$(ord(t)=card(t)).. Vol('Sto',t) =g= S0;
+  46   
+  47  Model Reservoir /all/;
+  48   
+  49  Solve Reservoir using LP maximizing Z;
+  50  Display Vol.l, Vol.m, Z.l, Bal.m, Cap.m, EndSto.m;
+
+
+COMPILATION TIME     =        0.000 SECONDS      3 MB  54.4.0 9a60ae27 WEX-WEI
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 2
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Equation Listing    SOLVE Reservoir Using LP From line 49
+
+
+---- Obj  =E=  
+
+Obj..  - 150*Vol(Div,Jun) - 170*Vol(Div,Jul) - 425*Vol(Div,Aug) + Z =E= 0 ; (LHS = 0)
+     
+
+---- Bal  =E=  
+
+Bal(Jun)..  Vol(Sto,Jun) + Vol(Div,Jun) + Vol(Spl,Jun) =E= 8000 ; (LHS = 0, INFES = 8000 ****)
+     
+Bal(Jul)..  - Vol(Sto,Jun) + Vol(Sto,Jul) + Vol(Div,Jul) + Vol(Spl,Jul) =E= 3200 ; (LHS = 0, INFES = 3200 ****)
+     
+Bal(Aug)..  - Vol(Sto,Jul) + Vol(Sto,Aug) + Vol(Div,Aug) + Vol(Spl,Aug) =E= 2000 ; (LHS = 0, INFES = 2000 ****)
+     
+
+---- Cap  =L=  
+
+Cap(Jun)..  Vol(Sto,Jun) =L= 9000 ; (LHS = 0)
+     
+Cap(Jul)..  Vol(Sto,Jul) =L= 9000 ; (LHS = 0)
+     
+Cap(Aug)..  Vol(Sto,Aug) =L= 9000 ; (LHS = 0)
+     
+
+---- EndSto  =G=  
+
+EndSto(Aug)..  Vol(Sto,Aug) =G= 3000 ; (LHS = 0, INFES = 3000 ****)
+     
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 3
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Column Listing      SOLVE Reservoir Using LP From line 49
+
+
+---- Vol  volume af
+
+Vol(Sto,Jun)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(Jun)
+       -1       Bal(Jul)
+        1       Cap(Jun)
+
+Vol(Sto,Jul)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(Jul)
+       -1       Bal(Aug)
+        1       Cap(Jul)
+
+Vol(Sto,Aug)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(Aug)
+        1       Cap(Aug)
+        1       EndSto(Aug)
+
+REMAINING 6 ENTRIES SKIPPED
+
+---- Z  total benefit $
+
+Z
+                (.LO, .L, .UP, .M = -INF, 0, +INF, 0)
+        1       Obj
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 4
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Range Statistics    SOLVE Reservoir Using LP From line 49
+
+
+RANGE STATISTICS (ABSOLUTE NON-ZERO FINITE VALUES)
+
+RHS       [min, max] : [ 2.000E+03, 9.000E+03] - Zero values observed as well
+Bound     [min, max] : [        NA,        NA] - Zero values observed as well
+Matrix    [min, max] : [ 1.000E+00, 4.250E+02]
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 5
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Model Statistics    SOLVE Reservoir Using LP From line 49
+
+
+MODEL STATISTICS
+
+BLOCKS OF EQUATIONS           4     SINGLE EQUATIONS            8
+BLOCKS OF VARIABLES           2     SINGLE VARIABLES           10
+NON ZERO ELEMENTS            19
+
+
+GENERATION TIME      =        0.094 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 6
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Solution Report     SOLVE Reservoir Using LP From line 49
+
+
+               S O L V E      S U M M A R Y
+
+     MODEL   Reservoir           OBJECTIVE  Z
+     TYPE    LP                  DIRECTION  MAXIMIZE
+     SOLVER  CPLEX               FROM LINE  49
+
+**** SOLVER STATUS     1 Normal Completion
+**** MODEL STATUS      1 Optimal
+**** OBJECTIVE VALUE          3774000.0000
+
+ RESOURCE USAGE, LIMIT          0.000 10000000000.000
+ ITERATION COUNT, LIMIT         0    2147483647
+*** This solver runs with a community license.
+--- GMO setup time: 0.00s
+--- GMO memory 0.50 Mb (peak 0.50 Mb)
+--- Dictionary memory 0.00 Mb
+--- Cplex 22.1.2.0 link memory 0.00 Mb (peak 0.00 Mb)
+--- Starting Cplex
+
+
+--- LP status (1): optimal.
+--- Cplex Time: 0.00sec (det. 0.01 ticks)
+
+
+Optimal solution found
+Objective:      3774000.000000
+
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- EQU Obj                 .              .              .             1.0000      
+
+---- EQU Bal  
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+Jun      8000.0000      8000.0000      8000.0000       170.0000      
+Jul      3200.0000      3200.0000      3200.0000       170.0000      
+Aug      2000.0000      2000.0000      2000.0000       425.0000      
+
+---- EQU Cap  
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+Jun        -INF         8000.0000      9000.0000          .          
+Jul        -INF         9000.0000      9000.0000       255.0000      
+Aug        -INF         3000.0000      9000.0000          .          
+
+---- EQU EndSto  
+
+           LOWER          LEVEL          UPPER         MARGINAL
+
+Aug      3000.0000      3000.0000        +INF         -425.0000      
+
+---- VAR Vol  volume af
+
+               LOWER          LEVEL          UPPER         MARGINAL
+
+Sto.Jun          .          8000.0000        +INF             .          
+Sto.Jul          .          9000.0000        +INF             .          
+Sto.Aug          .          3000.0000        +INF             .          
+Div.Jun          .              .            +INF          -20.0000      
+Div.Jul          .          2200.0000        +INF             .          
+Div.Aug          .          8000.0000        +INF             .          
+Spl.Jun          .              .            +INF         -170.0000      
+Spl.Jul          .              .            +INF         -170.0000      
+Spl.Aug          .              .            +INF         -425.0000      
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR Z                 -INF      3774000.0000        +INF             .          
+
+  Z  total benefit $
+
+
+**** REPORT SUMMARY :        0     NONOPT
+                             0 INFEASIBLE
+                             0  UNBOUNDED
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 10:40:48 Page 7
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+E x e c u t i o n
+
+
+----     50 VARIABLE Vol.L  volume af
+
+            Jun         Jul         Aug
+
+Sto    8000.000    9000.000    3000.000
+Div                2200.000    8000.000
+
+
+----     50 VARIABLE Vol.M  volume af
+
+            Jun         Jul         Aug
+
+Div     -20.000
+Spl    -170.000    -170.000    -425.000
+
+
+----     50 VARIABLE Z.L                   =  3774000.000  total benefit $
+
+----     50 EQUATION Bal.M  
+
+Jun 170.000,    Jul 170.000,    Aug 425.000
+
+
+----     50 EQUATION Cap.M  
+
+Jul 255.000
+
+
+----     50 EQUATION EndSto.M  
+
+Aug -425.000
+
+
+
+EXECUTION TIME       =        1.594 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+
+
+USER: Course License                                 G260818+0003Ac-GEN
+      Utah State University                                     DCE5615
+      License for teaching and research at degree granting institutions
+
+
+**** FILE SUMMARY
+
+Input      C:\Users\A02361084\OneDrive - USU\Desktop\classes\Fall 2026\Systems Analysis\GitHub_Repos\CEE_6410_Witte\hw\hw3.1.gms
+Output     C:\Users\A02361084\OneDrive - USU\Desktop\classes\Fall 2026\Systems Analysis\GitHub_Repos\CEE_6410_Witte\hw\hw3.1.lst
