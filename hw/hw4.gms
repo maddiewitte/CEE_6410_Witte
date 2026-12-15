@@ -2,6 +2,7 @@ $onText
 Maddie Witte
 maddie.witte@usu.edu
 CEE 6410
+Fall 2026
 Homework 4: Reservoir Operation 2 Electric Boogaloo
 
 
@@ -9,6 +10,7 @@ Problem: A 9-unit reservoir starts with 5 units and must end month 6 with at lea
 4 units per month and other releases bypass them. At least 1 unit must remain in the river at point A each
 month. Irrigation demand has no upper limit. The goal is to maximize combined hydropower and irrigation
 benefits.
+
 
 Month   Inflow (units)    Hydropower Benefits ($/unit)    Irrigation Benefits ($/unit)
 1       2                 1.6                             1.0
@@ -84,7 +86,7 @@ Parameter BaseIrr(t), Zbase;
 BaseIrr(t) = Irr.l(t);
 Zbase = Z.l;
 
-$onText
+
 * B-1 w/ storage capacity expanded by one unit
 Parameter dZcap;
 Kmax = 10;
@@ -110,7 +112,7 @@ Display Z.l, Stor.l, Turb.l, Byp.l, Irr.l, Riv.l;
 Display Bal.m, Cap.m, TurbCap.m, MinQ.m, EndSto.m, Irr.m;
 Display qtest, Zq, X3;
 qmin(t) = 1;
-$offText
+
 
 * B-3 w/ one more unit of irrigation in months 1-3
 Parameter dZirr;
