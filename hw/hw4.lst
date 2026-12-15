@@ -1,0 +1,967 @@
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 1
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+C o m p i l a t i o n
+
+
+      Maddie Witte
+      maddie.witte@usu.edu
+      CEE 6410
+      Homework 4: Reservoir Operation 2 Electric Boogaloo
+       
+       
+      Problem: A 9-unit reservoir starts with 5 units and must end month 6 with at least 5. Turbines pass up to
+      4 units per month and other releases bypass them. At least 1 unit must remain in the river at point A each
+      month. Irrigation demand has no upper limit. The goal is to maximize combined hydropower and irrigation
+      benefits.
+       
+      Month   Inflow (units)    Hydropower Benefits ($/unit)    Irrigation Benefits ($/unit)
+      1       2                 1.6                             1.0
+      2       2                 1.7                             1.2
+      3       3                 1.8                             1.9
+      4       4                 1.9                             2.0
+      5       3                 2.0                             2.2
+      6       2                 2.0                             2.2
+       
+  22   
+  23  * Define sets
+  24  Set t months /m1*m6/;
+  25   
+  26  * Define parameters
+  27  Parameters
+  28    Inflow(t) inflow units  /m1 2, m2 2, m3 3, m4 4, m5 3, m6 2/
+  29    HB(t) hydropower benefit     /m1 1.6, m2 1.7, m3 1.8, m4 1.9, m5 2.0, m6 2.0/
+  30    IB(t) irrigation benefit /m1 1.0, m2 1.2, m3 1.9, m4 2.0, m5 2.2, m6 2.2/
+  31    qmin(t) minimum river flow at point A;
+  32  qmin(t) = 1;
+  33   
+  34  * Define scalers
+  35  Scalars
+  36    Kmax reservoir capacity units /9/
+  37    S0   initial storage units    /5/
+  38    Tmax turbine capacity   /4/;
+  39   
+  40  * Define variables
+  41  Positive Variables
+  42    Stor(t) end-of-month storage
+  43    Turb(t) turbine release
+  44    Byp(t)  bypass release
+  45    Irr(t)  irrigation diversion
+  46    Riv(t)  river flow at point A;
+  47   
+  48  Variable Z total benefit;
+  49   
+  50  * Define equations
+  51  Equations Obj, Bal(t), Node(t), Cap(t), TurbCap(t), MinQ(t), EndSto(t);
+  52   
+  53  * Objective Function
+  54  Obj..      Z =e= sum(t, HB(t)*Turb(t) + IB(t)*Irr(t));
+  55   
+  56  * Mass balance
+  57  Bal(t)..   Stor(t) =e= S0$(ord(t)=1) + Stor(t-1) + Inflow(t) - Turb(t) - Byp(t);
+  58   
+  59  * Diversion at Point A between turbine, bypass, and irrigation
+  60  Node(t)..  Riv(t) =e= Turb(t) + Byp(t) - Irr(t);
+  61   
+  62  * Max reservoir storage capacity
+  63  Cap(t)..   Stor(t) =l= Kmax;
+  64   
+  65  * Max cap. of the turbines for hydropower
+  66  TurbCap(t).. Turb(t) =l= Tmax;
+  67   
+  68  * Minimum flow requirement
+  69  MinQ(t)..  Riv(t) =g= qmin(t);
+  70   
+  71  * Final minimum storage
+  72  EndSto(t)$(ord(t)=card(t)).. Stor(t) =g= S0;
+  73   
+  74  * Define and run full model for each circumstance
+  75  Model Reservoir /all/;
+  76   
+  77   
+  78  * Part A w/ just base case
+  79  Solve Reservoir using LP maximizing Z;
+  80  Display Z.l, Stor.l, Turb.l, Byp.l, Irr.l, Riv.l;
+  81  Display Bal.m, Cap.m, TurbCap.m, MinQ.m, EndSto.m, Irr.m;
+  82   
+  83  Parameter BaseIrr(t), Zbase;
+  84  BaseIrr(t) = Irr.l(t);
+  85  Zbase = Z.l;
+  86   
+      * B-1 w/ storage capacity expanded by one unit
+      Parameter dZcap;
+      Kmax = 10;
+      Solve Reservoir using LP maximizing Z;
+      dZcap = Z.l - Zbase;
+      Display Z.l, Stor.l, Turb.l, Byp.l, Irr.l, Riv.l;
+      Display Bal.m, Cap.m, TurbCap.m, MinQ.m, EndSto.m, Irr.m;
+      Display dZcap;
+      Kmax = 9;
+       
+       
+      * B-2 and part C increase streamflow requirement every month
+      Set k /k1*k4/;
+      Parameter qtest(k) /k1 1.25, k2 1.333333, k3 1.5, k4 2/;
+      Parameter Zq(k), X3(k);
+      loop(k,
+        qmin(t) = qtest(k);
+        Solve Reservoir using LP maximizing Z;
+        Zq(k) = Z.l;
+        X3(k) = Irr.l('m3');
+      );
+      Display Z.l, Stor.l, Turb.l, Byp.l, Irr.l, Riv.l;
+      Display Bal.m, Cap.m, TurbCap.m, MinQ.m, EndSto.m, Irr.m;
+      Display qtest, Zq, X3;
+      qmin(t) = 1;
+ 114   
+ 115  * B-3 w/ one more unit of irrigation in months 1-3
+ 116  Parameter dZirr;
+ 117  Irr.lo(t)$(ord(t) <= 3) = BaseIrr(t) + 1;
+ 118  Solve Reservoir using LP maximizing Z;
+ 119  dZirr = Z.l - Zbase;
+ 120  Display dZirr, Stor.l, Turb.l, Irr.l;
+ 121  Irr.lo(t) = 0;
+ 122   
+
+
+COMPILATION TIME     =        0.000 SECONDS      3 MB  54.4.0 9a60ae27 WEX-WEI
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 2
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Equation Listing    SOLVE Reservoir Using LP From line 79
+
+
+---- Obj  =E=  
+
+Obj..  - 1.6*Turb(m1) - 1.7*Turb(m2) - 1.8*Turb(m3) - 1.9*Turb(m4) - 2*Turb(m5) - 2*Turb(m6) - Irr(m1) - 1.2*Irr(m2) - 1.9*Irr(m3) - 2*Irr(m4) - 2.2*Irr(m5) - 2.2*Irr(m6) + Z =E= 0 ; (LHS = 0)
+     
+
+---- Bal  =E=  
+
+Bal(m1)..  Stor(m1) + Turb(m1) + Byp(m1) =E= 7 ; (LHS = 0, INFES = 7 ****)
+     
+Bal(m2)..  - Stor(m1) + Stor(m2) + Turb(m2) + Byp(m2) =E= 2 ; (LHS = 0, INFES = 2 ****)
+     
+Bal(m3)..  - Stor(m2) + Stor(m3) + Turb(m3) + Byp(m3) =E= 3 ; (LHS = 0, INFES = 3 ****)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- Node  =E=  
+
+Node(m1)..  - Turb(m1) - Byp(m1) + Irr(m1) + Riv(m1) =E= 0 ; (LHS = 0)
+     
+Node(m2)..  - Turb(m2) - Byp(m2) + Irr(m2) + Riv(m2) =E= 0 ; (LHS = 0)
+     
+Node(m3)..  - Turb(m3) - Byp(m3) + Irr(m3) + Riv(m3) =E= 0 ; (LHS = 0)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- Cap  =L=  
+
+Cap(m1)..  Stor(m1) =L= 9 ; (LHS = 0)
+     
+Cap(m2)..  Stor(m2) =L= 9 ; (LHS = 0)
+     
+Cap(m3)..  Stor(m3) =L= 9 ; (LHS = 0)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- TurbCap  =L=  
+
+TurbCap(m1)..  Turb(m1) =L= 4 ; (LHS = 0)
+     
+TurbCap(m2)..  Turb(m2) =L= 4 ; (LHS = 0)
+     
+TurbCap(m3)..  Turb(m3) =L= 4 ; (LHS = 0)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- MinQ  =G=  
+
+MinQ(m1)..  Riv(m1) =G= 1 ; (LHS = 0, INFES = 1 ****)
+     
+MinQ(m2)..  Riv(m2) =G= 1 ; (LHS = 0, INFES = 1 ****)
+     
+MinQ(m3)..  Riv(m3) =G= 1 ; (LHS = 0, INFES = 1 ****)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- EndSto  =G=  
+
+EndSto(m6)..  Stor(m6) =G= 5 ; (LHS = 0, INFES = 5 ****)
+     
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 3
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Column Listing      SOLVE Reservoir Using LP From line 79
+
+
+---- Stor  end-of-month storage
+
+Stor(m1)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(m1)
+       -1       Bal(m2)
+        1       Cap(m1)
+
+Stor(m2)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(m2)
+       -1       Bal(m3)
+        1       Cap(m2)
+
+Stor(m3)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(m3)
+       -1       Bal(m4)
+        1       Cap(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Turb  turbine release
+
+Turb(m1)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+       -1.6     Obj
+        1       Bal(m1)
+       -1       Node(m1)
+        1       TurbCap(m1)
+
+Turb(m2)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+       -1.7     Obj
+        1       Bal(m2)
+       -1       Node(m2)
+        1       TurbCap(m2)
+
+Turb(m3)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+       -1.8     Obj
+        1       Bal(m3)
+       -1       Node(m3)
+        1       TurbCap(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Byp  bypass release
+
+Byp(m1)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(m1)
+       -1       Node(m1)
+
+Byp(m2)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(m2)
+       -1       Node(m2)
+
+Byp(m3)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Bal(m3)
+       -1       Node(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Irr  irrigation diversion
+
+Irr(m1)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+       -1       Obj
+        1       Node(m1)
+
+Irr(m2)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+       -1.2     Obj
+        1       Node(m2)
+
+Irr(m3)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+       -1.9     Obj
+        1       Node(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Riv  river flow at point A
+
+Riv(m1)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Node(m1)
+        1       MinQ(m1)
+
+Riv(m2)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Node(m2)
+        1       MinQ(m2)
+
+Riv(m3)
+                (.LO, .L, .UP, .M = 0, 0, +INF, 0)
+        1       Node(m3)
+        1       MinQ(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Z  total benefit
+
+Z
+                (.LO, .L, .UP, .M = -INF, 0, +INF, 0)
+        1       Obj
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 4
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Range Statistics    SOLVE Reservoir Using LP From line 79
+
+
+RANGE STATISTICS (ABSOLUTE NON-ZERO FINITE VALUES)
+
+RHS       [min, max] : [ 1.000E+00, 9.000E+00] - Zero values observed as well
+Bound     [min, max] : [        NA,        NA] - Zero values observed as well
+Matrix    [min, max] : [ 1.000E+00, 2.200E+00]
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 5
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Model Statistics    SOLVE Reservoir Using LP From line 79
+
+
+MODEL STATISTICS
+
+BLOCKS OF EQUATIONS           7     SINGLE EQUATIONS           32
+BLOCKS OF VARIABLES           6     SINGLE VARIABLES           31
+NON ZERO ELEMENTS            79
+
+
+GENERATION TIME      =        0.094 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 6
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Solution Report     SOLVE Reservoir Using LP From line 79
+
+
+               S O L V E      S U M M A R Y
+
+     MODEL   Reservoir           OBJECTIVE  Z
+     TYPE    LP                  DIRECTION  MAXIMIZE
+     SOLVER  CPLEX               FROM LINE  79
+
+**** SOLVER STATUS     1 Normal Completion
+**** MODEL STATUS      1 Optimal
+**** OBJECTIVE VALUE               51.6000
+
+ RESOURCE USAGE, LIMIT          0.000 10000000000.000
+ ITERATION COUNT, LIMIT        16    2147483647
+*** This solver runs with a community license.
+--- GMO setup time: 0.00s
+--- GMO memory 0.50 Mb (peak 0.50 Mb)
+--- Dictionary memory 0.00 Mb
+--- Cplex 22.1.2.0 link memory 0.00 Mb (peak 0.00 Mb)
+--- Starting Cplex
+
+
+--- LP status (1): optimal.
+--- Cplex Time: 0.00sec (det. 0.06 ticks)
+
+
+Optimal solution found
+Objective:           51.600000
+
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- EQU Obj                 .              .              .             1.0000      
+
+---- EQU Bal  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1         7.0000         7.0000         7.0000         3.7000      
+m2         2.0000         2.0000         2.0000         3.7000      
+m3         3.0000         3.0000         3.0000         3.7000      
+m4         4.0000         4.0000         4.0000         3.7000      
+m5         3.0000         3.0000         3.0000         3.7000      
+m6         2.0000         2.0000         2.0000         3.7000      
+
+---- EQU Node  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .              .              .             2.1000      
+m2          .              .              .             2.0000      
+m3          .              .              .             1.9000      
+m4          .              .              .             2.0000      
+m5          .              .              .             2.2000      
+m6          .              .              .             2.2000      
+
+---- EQU Cap  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1        -INF            6.0000         9.0000          .          
+m2        -INF            7.0000         9.0000          .          
+m3        -INF            8.0000         9.0000          .          
+m4        -INF            8.0000         9.0000          .          
+m5        -INF            7.0000         9.0000          .          
+m6        -INF            5.0000         9.0000          .          
+
+---- EQU TurbCap  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1        -INF            1.0000         4.0000          .          
+m2        -INF            1.0000         4.0000          .          
+m3        -INF            2.0000         4.0000          .          
+m4        -INF            4.0000         4.0000         0.2000      
+m5        -INF            4.0000         4.0000         0.5000      
+m6        -INF            4.0000         4.0000         0.5000      
+
+---- EQU MinQ  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1         1.0000         1.0000        +INF           -2.1000      
+m2         1.0000         1.0000        +INF           -2.0000      
+m3         1.0000         1.0000        +INF           -1.9000      
+m4         1.0000         1.0000        +INF           -2.0000      
+m5         1.0000         1.0000        +INF           -2.2000      
+m6         1.0000         1.0000        +INF           -2.2000      
+
+---- EQU EndSto  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m6         5.0000         5.0000        +INF           -3.7000      
+
+---- VAR Stor  end-of-month storage
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .             6.0000        +INF             .          
+m2          .             7.0000        +INF             .          
+m3          .             8.0000        +INF             .          
+m4          .             8.0000        +INF             .          
+m5          .             7.0000        +INF             .          
+m6          .             5.0000        +INF             .          
+
+---- VAR Turb  turbine release
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .             1.0000        +INF             .          
+m2          .             1.0000        +INF             .          
+m3          .             2.0000        +INF             .          
+m4          .             4.0000        +INF             .          
+m5          .             4.0000        +INF             .          
+m6          .             4.0000        +INF             .          
+
+---- VAR Byp  bypass release
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .              .            +INF           -1.6000      
+m2          .              .            +INF           -1.7000      
+m3          .              .            +INF           -1.8000      
+m4          .              .            +INF           -1.7000      
+m5          .              .            +INF           -1.5000      
+m6          .              .            +INF           -1.5000      
+
+---- VAR Irr  irrigation diversion
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .              .            +INF           -1.1000      
+m2          .              .            +INF           -0.8000      
+m3          .             1.0000        +INF             .          
+m4          .             3.0000        +INF             .          
+m5          .             3.0000        +INF             .          
+m6          .             3.0000        +INF             .          
+
+---- VAR Riv  river flow at point A
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .             1.0000        +INF             .          
+m2          .             1.0000        +INF             .          
+m3          .             1.0000        +INF             .          
+m4          .             1.0000        +INF             .          
+m5          .             1.0000        +INF             .          
+m6          .             1.0000        +INF             .          
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR Z                 -INF           51.6000        +INF             .          
+
+  Z  total benefit
+
+
+**** REPORT SUMMARY :        0     NONOPT
+                             0 INFEASIBLE
+                             0  UNBOUNDED
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 7
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+E x e c u t i o n
+
+
+----     80 VARIABLE Z.L                   =       51.600  total benefit
+
+----     80 VARIABLE Stor.L  end-of-month storage
+
+m1 6.000,    m2 7.000,    m3 8.000,    m4 8.000,    m5 7.000,    m6 5.000
+
+
+----     80 VARIABLE Turb.L  turbine release
+
+m1 1.000,    m2 1.000,    m3 2.000,    m4 4.000,    m5 4.000,    m6 4.000
+
+
+----     80 VARIABLE Byp.L  bypass release
+
+                      ( ALL       0.000 )
+
+
+----     80 VARIABLE Irr.L  irrigation diversion
+
+m3 1.000,    m4 3.000,    m5 3.000,    m6 3.000
+
+
+----     80 VARIABLE Riv.L  river flow at point A
+
+m1 1.000,    m2 1.000,    m3 1.000,    m4 1.000,    m5 1.000,    m6 1.000
+
+
+----     81 EQUATION Bal.M  
+
+m1 3.700,    m2 3.700,    m3 3.700,    m4 3.700,    m5 3.700,    m6 3.700
+
+
+----     81 EQUATION Cap.M  
+
+                      ( ALL       0.000 )
+
+
+----     81 EQUATION TurbCap.M  
+
+m4 0.200,    m5 0.500,    m6 0.500
+
+
+----     81 EQUATION MinQ.M  
+
+m1 -2.100,    m2 -2.000,    m3 -1.900,    m4 -2.000,    m5 -2.200,    m6 -2.200
+
+
+----     81 EQUATION EndSto.M  
+
+m6 -3.700
+
+
+----     81 VARIABLE Irr.M  irrigation diversion
+
+m1 -1.100,    m2 -0.800
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 8
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Equation Listing    SOLVE Reservoir Using LP From line 118
+
+
+---- Obj  =E=  
+
+Obj..  - 1.6*Turb(m1) - 1.7*Turb(m2) - 1.8*Turb(m3) - 1.9*Turb(m4) - 2*Turb(m5) - 2*Turb(m6) - Irr(m1) - 1.2*Irr(m2) - 1.9*Irr(m3) - 2*Irr(m4) - 2.2*Irr(m5) - 2.2*Irr(m6) + Z =E= 0 ; (LHS = -4.1, INFES = 4.1 ****)
+     
+
+---- Bal  =E=  
+
+Bal(m1)..  Stor(m1) + Turb(m1) + Byp(m1) =E= 7 ; (LHS = 7)
+     
+Bal(m2)..  - Stor(m1) + Stor(m2) + Turb(m2) + Byp(m2) =E= 2 ; (LHS = 2)
+     
+Bal(m3)..  - Stor(m2) + Stor(m3) + Turb(m3) + Byp(m3) =E= 3 ; (LHS = 3)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- Node  =E=  
+
+Node(m1)..  - Turb(m1) - Byp(m1) + Irr(m1) + Riv(m1) =E= 0 ; (LHS = 1, INFES = 1 ****)
+     
+Node(m2)..  - Turb(m2) - Byp(m2) + Irr(m2) + Riv(m2) =E= 0 ; (LHS = 1, INFES = 1 ****)
+     
+Node(m3)..  - Turb(m3) - Byp(m3) + Irr(m3) + Riv(m3) =E= 0 ; (LHS = 1, INFES = 1 ****)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- Cap  =L=  
+
+Cap(m1)..  Stor(m1) =L= 9 ; (LHS = 6)
+     
+Cap(m2)..  Stor(m2) =L= 9 ; (LHS = 7)
+     
+Cap(m3)..  Stor(m3) =L= 9 ; (LHS = 8)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- TurbCap  =L=  
+
+TurbCap(m1)..  Turb(m1) =L= 4 ; (LHS = 1)
+     
+TurbCap(m2)..  Turb(m2) =L= 4 ; (LHS = 1)
+     
+TurbCap(m3)..  Turb(m3) =L= 4 ; (LHS = 2)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- MinQ  =G=  
+
+MinQ(m1)..  Riv(m1) =G= 1 ; (LHS = 1)
+     
+MinQ(m2)..  Riv(m2) =G= 1 ; (LHS = 1)
+     
+MinQ(m3)..  Riv(m3) =G= 1 ; (LHS = 1)
+     
+REMAINING 3 ENTRIES SKIPPED
+
+
+---- EndSto  =G=  
+
+EndSto(m6)..  Stor(m6) =G= 5 ; (LHS = 5)
+     
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 9
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Column Listing      SOLVE Reservoir Using LP From line 118
+
+
+---- Stor  end-of-month storage
+
+Stor(m1)
+                (.LO, .L, .UP, .M = 0, 6, +INF, 0)
+        1       Bal(m1)
+       -1       Bal(m2)
+        1       Cap(m1)
+
+Stor(m2)
+                (.LO, .L, .UP, .M = 0, 7, +INF, 0)
+        1       Bal(m2)
+       -1       Bal(m3)
+        1       Cap(m2)
+
+Stor(m3)
+                (.LO, .L, .UP, .M = 0, 8, +INF, 0)
+        1       Bal(m3)
+       -1       Bal(m4)
+        1       Cap(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Turb  turbine release
+
+Turb(m1)
+                (.LO, .L, .UP, .M = 0, 1, +INF, 0)
+       -1.6     Obj
+        1       Bal(m1)
+       -1       Node(m1)
+        1       TurbCap(m1)
+
+Turb(m2)
+                (.LO, .L, .UP, .M = 0, 1, +INF, 0)
+       -1.7     Obj
+        1       Bal(m2)
+       -1       Node(m2)
+        1       TurbCap(m2)
+
+Turb(m3)
+                (.LO, .L, .UP, .M = 0, 2, +INF, 0)
+       -1.8     Obj
+        1       Bal(m3)
+       -1       Node(m3)
+        1       TurbCap(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Byp  bypass release
+
+Byp(m1)
+                (.LO, .L, .UP, .M = 0, 0, +INF, -1.6)
+        1       Bal(m1)
+       -1       Node(m1)
+
+Byp(m2)
+                (.LO, .L, .UP, .M = 0, 0, +INF, -1.7)
+        1       Bal(m2)
+       -1       Node(m2)
+
+Byp(m3)
+                (.LO, .L, .UP, .M = 0, 0, +INF, -1.8)
+        1       Bal(m3)
+       -1       Node(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Irr  irrigation diversion
+
+Irr(m1)
+                (.LO, .L, .UP, .M = 1, 1, +INF, -1.1)
+       -1       Obj
+        1       Node(m1)
+        0       (OLD LEVEL ****)
+
+Irr(m2)
+                (.LO, .L, .UP, .M = 1, 1, +INF, -0.8)
+       -1.2     Obj
+        1       Node(m2)
+        0       (OLD LEVEL ****)
+
+Irr(m3)
+                (.LO, .L, .UP, .M = 2, 2, +INF, 0)
+       -1.9     Obj
+        1       Node(m3)
+        1       (OLD LEVEL ****)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Riv  river flow at point A
+
+Riv(m1)
+                (.LO, .L, .UP, .M = 0, 1, +INF, 0)
+        1       Node(m1)
+        1       MinQ(m1)
+
+Riv(m2)
+                (.LO, .L, .UP, .M = 0, 1, +INF, 0)
+        1       Node(m2)
+        1       MinQ(m2)
+
+Riv(m3)
+                (.LO, .L, .UP, .M = 0, 1, +INF, 0)
+        1       Node(m3)
+        1       MinQ(m3)
+
+REMAINING 3 ENTRIES SKIPPED
+
+---- Z  total benefit
+
+Z
+                (.LO, .L, .UP, .M = -INF, 51.6, +INF, 0)
+        1       Obj
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 10
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Range Statistics    SOLVE Reservoir Using LP From line 118
+
+
+RANGE STATISTICS (ABSOLUTE NON-ZERO FINITE VALUES)
+
+RHS       [min, max] : [ 1.000E+00, 9.000E+00] - Zero values observed as well
+Bound     [min, max] : [ 1.000E+00, 2.000E+00] - Zero values observed as well
+Matrix    [min, max] : [ 1.000E+00, 2.200E+00]
+
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 11
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Model Statistics    SOLVE Reservoir Using LP From line 118
+
+
+MODEL STATISTICS
+
+BLOCKS OF EQUATIONS           7     SINGLE EQUATIONS           32
+BLOCKS OF VARIABLES           6     SINGLE VARIABLES           31  3 projected
+NON ZERO ELEMENTS            79
+
+
+GENERATION TIME      =        0.016 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 12
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+Solution Report     SOLVE Reservoir Using LP From line 118
+
+
+               S O L V E      S U M M A R Y
+
+     MODEL   Reservoir           OBJECTIVE  Z
+     TYPE    LP                  DIRECTION  MAXIMIZE
+     SOLVER  CPLEX               FROM LINE  118
+
+**** SOLVER STATUS     1 Normal Completion
+**** MODEL STATUS      1 Optimal
+**** OBJECTIVE VALUE               49.1000
+
+ RESOURCE USAGE, LIMIT          0.000 10000000000.000
+ ITERATION COUNT, LIMIT        31    2147483647
+*** This solver runs with a community license.
+--- GMO setup time: 0.00s
+--- GMO memory 0.50 Mb (peak 0.50 Mb)
+--- Dictionary memory 0.00 Mb
+--- Cplex 22.1.2.0 link memory 0.00 Mb (peak 0.00 Mb)
+--- Starting Cplex
+
+
+--- LP status (1): optimal.
+--- Cplex Time: 0.00sec (det. 0.09 ticks)
+
+
+Optimal solution found
+Objective:           49.100000
+
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- EQU Obj                 .              .              .             1.0000      
+
+---- EQU Bal  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1         7.0000         7.0000         7.0000         3.9000      
+m2         2.0000         2.0000         2.0000         3.9000      
+m3         3.0000         3.0000         3.0000         3.9000      
+m4         4.0000         4.0000         4.0000         3.9000      
+m5         3.0000         3.0000         3.0000         3.9000      
+m6         2.0000         2.0000         2.0000         3.9000      
+
+---- EQU Node  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .              .              .             2.3000      
+m2          .              .              .             2.2000      
+m3          .              .              .             2.1000      
+m4          .              .              .             2.0000      
+m5          .              .              .             2.2000      
+m6          .              .              .             2.2000      
+
+---- EQU Cap  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1        -INF            5.0000         9.0000          .          
+m2        -INF            5.0000         9.0000          .          
+m3        -INF            5.0000         9.0000          .          
+m4        -INF            8.0000         9.0000          .          
+m5        -INF            7.0000         9.0000          .          
+m6        -INF            5.0000         9.0000          .          
+
+---- EQU TurbCap  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1        -INF            2.0000         4.0000          .          
+m2        -INF            2.0000         4.0000          .          
+m3        -INF            3.0000         4.0000          .          
+m4        -INF            1.0000         4.0000          .          
+m5        -INF            4.0000         4.0000         0.3000      
+m6        -INF            4.0000         4.0000         0.3000      
+
+---- EQU MinQ  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1         1.0000         1.0000        +INF           -2.3000      
+m2         1.0000         1.0000        +INF           -2.2000      
+m3         1.0000         1.0000        +INF           -2.1000      
+m4         1.0000         1.0000        +INF           -2.0000      
+m5         1.0000         1.0000        +INF           -2.2000      
+m6         1.0000         1.0000        +INF           -2.2000      
+
+---- EQU EndSto  
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m6         5.0000         5.0000        +INF           -3.9000      
+
+---- VAR Stor  end-of-month storage
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .             5.0000        +INF             .          
+m2          .             5.0000        +INF             .          
+m3          .             5.0000        +INF             .          
+m4          .             8.0000        +INF             .          
+m5          .             7.0000        +INF             .          
+m6          .             5.0000        +INF             .          
+
+---- VAR Turb  turbine release
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .             2.0000        +INF             .          
+m2          .             2.0000        +INF             .          
+m3          .             3.0000        +INF             .          
+m4          .             1.0000        +INF             .          
+m5          .             4.0000        +INF             .          
+m6          .             4.0000        +INF             .          
+
+---- VAR Byp  bypass release
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .              .            +INF           -1.6000      
+m2          .              .            +INF           -1.7000      
+m3          .              .            +INF           -1.8000      
+m4          .              .            +INF           -1.9000      
+m5          .              .            +INF           -1.7000      
+m6          .              .            +INF           -1.7000      
+
+---- VAR Irr  irrigation diversion
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1         1.0000         1.0000        +INF           -1.3000      
+m2         1.0000         1.0000        +INF           -1.0000      
+m3         2.0000         2.0000        +INF           -0.2000      
+m4          .              .            +INF             .          
+m5          .             3.0000        +INF             .          
+m6          .             3.0000        +INF             .          
+
+---- VAR Riv  river flow at point A
+
+          LOWER          LEVEL          UPPER         MARGINAL
+
+m1          .             1.0000        +INF             .          
+m2          .             1.0000        +INF             .          
+m3          .             1.0000        +INF             .          
+m4          .             1.0000        +INF             .          
+m5          .             1.0000        +INF             .          
+m6          .             1.0000        +INF             .          
+
+                           LOWER          LEVEL          UPPER         MARGINAL
+
+---- VAR Z                 -INF           49.1000        +INF             .          
+
+  Z  total benefit
+
+
+**** REPORT SUMMARY :        0     NONOPT
+                             0 INFEASIBLE
+                             0  UNBOUNDED
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/14/26 15:20:55 Page 13
+G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
+E x e c u t i o n
+
+
+----    120 PARAMETER dZirr                =       -2.500  
+
+----    120 VARIABLE Stor.L  end-of-month storage
+
+m1 5.000,    m2 5.000,    m3 5.000,    m4 8.000,    m5 7.000,    m6 5.000
+
+
+----    120 VARIABLE Turb.L  turbine release
+
+m1 2.000,    m2 2.000,    m3 3.000,    m4 1.000,    m5 4.000,    m6 4.000
+
+
+----    120 VARIABLE Irr.L  irrigation diversion
+
+m1 1.000,    m2 1.000,    m3 2.000,    m5 3.000,    m6 3.000
+
+
+
+EXECUTION TIME       =        2.875 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+
+
+USER: Course License                                 G260818+0003Ac-GEN
+      Utah State University                                     DCE5615
+      License for teaching and research at degree granting institutions
+
+
+**** FILE SUMMARY
+
+Input      C:\Users\A02361084\OneDrive - USU\Desktop\classes\Fall 2026\Systems Analysis\GitHub_Repos\CEE_6410_Witte\hw\hw4.gms
+Output     C:\Users\A02361084\OneDrive - USU\Desktop\classes\Fall 2026\Systems Analysis\GitHub_Repos\CEE_6410_Witte\hw\hw4.lst
