@@ -1,15 +1,16 @@
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 1
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 1
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
 C o m p i l a t i o n
 
 
       Maddie Witte
+      maddie.witte@usu.edu
       USU CEE 6410
       Homework 5
-      October 19, 2026
+      Fall 2026
+       
        
       Problem Statement
-       
       Two water sources are being considered for a farm: a gravity diversion from reservoir (with 2 possible sizes) or
       a pump from a lower river diversion. Base flow in the river adds 2 acft per day under the reservoir and above the
       pumping site. The high dam has a capacity of 700 acft and the low dam's is 300 acft with costs of $10,000 per
@@ -19,6 +20,7 @@ C o m p i l a t i o n
       The return for the farmland is $300 per acre irrigated. The yearly water supply from the river and irrigation
       demand are in the table below; the year is broken up into two 6 mo long seasons.
        
+       
       Seasonal Flow and demand
       season (t)      River Inflow (Q) (acft)      Irrigation Demand (acft/acre)
       1               600                          1.0
@@ -26,85 +28,88 @@ C o m p i l a t i o n
        
       Maximize profits from the system.
        
-  26   
-  27  Sets
-  28      watersource /lowdam, highdam, riverpump/
-  29      season /season1, season2/
-  30      farmland /area/;
-  31   
-  32  Parameters
-  33      WaterSupply(season)         amount of water supplied to the reservoir via the river (acft)
-  34          /season1 600, season2 200/
-  35      IrrigationDemand(season)      the amount of water req by the farmland (acft per acre)
-  36          /season1 1.0, season2 3.0/
-  37      MaxCapacity(watersource)    yearly capactiy of each water source in acft (2.2 acft per day * 365 days per year = 803 acft)
-  38          /highdam 700, lowdam 300, riverpump 803/
-  39      InitialCost(watersource)    inital cost of each water collection method ($)
-  40          /highdam 10000, lowdam 6000, riverpump 8000/
-  41      OperatingCost(watersource)  cost to run the dam or pump per acft of water ($)
-  42          /highdam 0, lowdam 0, riverpump 20/
-  43      Return(farmland)            return per year per acre of farm ($)
-  44          /area 300/
-  45  ;
-  46   
-  47  Positive Variables
-  48      X(watersource, season)  amount of water pulled from said watersource (ac-ft continuous)
-  49      A(farmland)     total area of farmland to be irrigated (ac continous)
-  50      S(season)       storage in reservoir between season (acft)
-  51      Spill(season)   amount of water sent over the spllway (acft)
-  52  ;
-  53  Variables
-  54      TCOST           total operating costs ($ continuous)
-  55  ;
-  56   
-  57  Binary Variables
-  58      I(watersource)  whether or not to use the water source (binary)
-  59  ;
-  60   
-  61  Equations
-  62      ObjectiveFunct         sum of all operating costs and returns
-  63      WaterDemand(season)    how much water needed to irrigate
-  64      SourceUse(watersource, season) where the water is going from the reservoir
-  65      PumpCapacity(season)   max amount of water the pump can deliver
-  66      PumpWaterAvailability(season)   how much water the pump has available to pump
-  67      StorageS1              water balance for season 1
-  68      StorageS2              water balance for season 2
-  69      DamCapacity(season)    how much water each dam can store
-  70      SpillLimit(season)     how much water the dam needs to spill to the river
-  71      HighorLowDam           which dam (high or low) will be built
-  72  ;
-  73   
-  74  ObjectiveFunct.. TCOST =E= Sum(farmland, Return(farmland) * A(farmland)) -
-  75                         Sum(watersource, InitialCost(watersource) * I(watersource) + OperatingCost(watersource) *
-  76                         Sum(season, X(watersource, season)));
-  77  WaterDemand(season)..  Sum(watersource, X(watersource, season)) =G=Sum(farmland, IrrigationDemand(season) * A(farmland));
-  78  SourceUse(watersource, season).. X(watersource, season) =L= MaxCapacity(watersource) * I(watersource);
-  79  PumpCapacity(season).. X('riverpump', season) =L= 2.2 * 182.5 * I('riverpump');
-  80  PumpWaterAvailability(season).. X('riverpump', season) =L= 2 * 182.5 + Spill(season);
-  81  StorageS1..            S('season1') =E= WaterSupply('season1')- X('lowdam','season1')- X('highdam','season1')- Spill('season1');
-  82  StorageS2..            S('season2') =E=S('season1')+ WaterSupply('season2')- X('lowdam','season2')- X('highdam','season2')- Spill('season2');
-  83  DamCapacity(season)..  S(season) =L= MaxCapacity('lowdam') * I('lowdam') + MaxCapacity('highdam') * I('highdam');
-  84  SpillLimit(season)..   Spill(season) =L= WaterSupply(season) + S(season);
-  85  HighorLowDam..         I('lowdam') + I('highdam') =L= 1;
-  86   
-  87  Model HW5Reservoir /ALL/;
+  28   
+  29  Sets
+  30      watersource /lowdam, highdam, riverpump/
+  31      season /season1, season2/
+  32      farmland /area/;
+  33   
+  34  Parameters
+  35      WaterSupply(season)         amount of water supplied to the reservoir via the river (acft)
+  36          /season1 600, season2 200/
+  37      IrrigationDemand(season)      the amount of water req by the farmland (acft per acre)
+  38          /season1 1.0, season2 3.0/
+  39      DamStorage(watersource)     storage capacity of each dam (acft)
+  40          /highdam 700, lowdam 300/
+  41      MaxDiversion(watersource)   max water a source can deliver to the farm in one season (acft)
+  42          /highdam 800, lowdam 800, riverpump 401.5/
+  43      InitialCost(watersource)    inital cost of each water collection method ($)
+  44          /highdam 10000, lowdam 6000, riverpump 8000/
+  45      OperatingCost(watersource)  cost to run the dam or pump per acft of water ($)
+  46          /highdam 0, lowdam 0, riverpump 20/
+  47      Return(farmland)            return per year per acre of farm ($)
+  48          /area 300/
+  49  ;
+  50  * MaxDiversion: dams = 800 acft (total annual inflow, so it never limits release; it only
+  51  * switches gravity diversion off when no dam is built); pump = 2.2 acft/day * 182.5 days = 401.5 acft per season.
+  52   
+  53  Positive Variables
+  54      X(watersource, season)  amount of water pulled from said watersource (ac-ft continuous)
+  55      A(farmland)     total area of farmland to be irrigated (ac continous)
+  56      S(season)       storage in reservoir at end of season (acft)
+  57      Spill(season)   amount of water released from the dam to the river (acft)
+  58  ;
+  59  Variables
+  60      TCOST           net benefit = returns minus capital and operating costs ($ continuous)
+  61  ;
+  62   
+  63  Binary Variables
+  64      I(watersource)  whether or not to use the water source (binary)
+  65  ;
+  66   
+  67  Equations
+  68      ObjectiveFunct         sum of all operating costs and returns
+  69      WaterDemand(season)    how much water needed to irrigate
+  70      SourceUse(watersource, season) a source can deliver water only if it is built
+  71      PumpWaterAvailability(season)   how much water the pump has available to pump
+  72      StorageS1              water balance for season 1
+  73      StorageS2              water balance for season 2
+  74      DamCapacity(season)    how much water each dam can store
+  75      HighorLowDam           which dam (high or low) will be built
+  76  ;
+  77   
+  78  ObjectiveFunct.. TCOST =E= Sum(farmland, Return(farmland) * A(farmland)) -
+  79                         Sum(watersource, InitialCost(watersource) * I(watersource) + OperatingCost(watersource) *
+  80                         Sum(season, X(watersource, season)));
+  81  WaterDemand(season)..  Sum(watersource, X(watersource, season)) =G= Sum(farmland, IrrigationDemand(season) * A(farmland));
+  82  SourceUse(watersource, season).. X(watersource, season) =L= MaxDiversion(watersource) * I(watersource);
+  83  PumpWaterAvailability(season).. X('riverpump', season) =L= 2 * 182.5 + Spill(season);
+  84  StorageS1..            S('season1') =E= WaterSupply('season1') - X('lowdam','season1') - X('highdam','season1') - Spill('season1');
+  85  StorageS2..            S('season2') =E= S('season1') + WaterSupply('season2') - X('lowdam','season2') - X('highdam','season2') - Spill('season2');
+  86  DamCapacity(season)..  S(season) =L= DamStorage('lowdam') * I('lowdam') + DamStorage('highdam') * I('highdam');
+  87  HighorLowDam..         I('lowdam') + I('highdam') =L= 1;
   88   
-  89  * 6. Solve the Model as a Mixed Integer Program
-  90  Solve HW5Reservoir using MIP Maximizing TCOST;
-  91   
-  92  * 7. Display the decision variable values in the list file
-  93  Display X.L, I.L, A.L, S.L, Spill.L, TCOST.L;
-  94   
-  95  * send input data and results to a GAMS gdx file
-  96  Execute_Unload "HW5Reservoir.gdx";
-  97  * send the gdx file to excel
-  98  Execute "gdx2xls HW5Reservoir.gdx"
+  89  Model HW5Reservoir /ALL/;
+  90   
+  91  * solve to proven optimality (GAMS default stops within 10% of the best bound)
+  92  option optcr = 0;
+  93   
+  94  * solve the Model as a Mixed Integer Program
+  95  Solve HW5Reservoir using MIP Maximizing TCOST;
+  96   
+  97  * display the decision variable values in the list file
+  98  Display X.L, I.L, A.L, S.L, Spill.L, TCOST.L;
+  99   
+ 100  * send input data and results to a GAMS gdx file
+ 101  Execute_Unload "HW5Reservoir.gdx";
+ 102  * send the gdx file to excel
+ 103  Execute "gdx2xls HW5Reservoir.gdx";
 
 
 COMPILATION TIME     =        0.000 SECONDS      3 MB  54.4.0 9a60ae27 WEX-WEI
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 2
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 2
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
-Equation Listing    SOLVE HW5Reservoir Using MIP From line 90
+Equation Listing    SOLVE HW5Reservoir Using MIP From line 95
 
 
 ---- ObjectiveFunct  =E=  sum of all operating costs and returns
@@ -119,23 +124,16 @@ WaterDemand(season1)..  X(lowdam,season1) + X(highdam,season1) + X(riverpump,sea
 WaterDemand(season2)..  X(lowdam,season2) + X(highdam,season2) + X(riverpump,season2) - 3*A(area) =G= 0 ; (LHS = 0)
      
 
----- SourceUse  =L=  where the water is going from the reservoir
+---- SourceUse  =L=  a source can deliver water only if it is built
 
-SourceUse(lowdam,season1)..  X(lowdam,season1) - 300*I(lowdam) =L= 0 ; (LHS = 0)
+SourceUse(lowdam,season1)..  X(lowdam,season1) - 800*I(lowdam) =L= 0 ; (LHS = 0)
      
-SourceUse(lowdam,season2)..  X(lowdam,season2) - 300*I(lowdam) =L= 0 ; (LHS = 0)
+SourceUse(lowdam,season2)..  X(lowdam,season2) - 800*I(lowdam) =L= 0 ; (LHS = 0)
      
-SourceUse(highdam,season1)..  X(highdam,season1) - 700*I(highdam) =L= 0 ; (LHS = 0)
+SourceUse(highdam,season1)..  X(highdam,season1) - 800*I(highdam) =L= 0 ; (LHS = 0)
      
 REMAINING 3 ENTRIES SKIPPED
 
-
----- PumpCapacity  =L=  max amount of water the pump can deliver
-
-PumpCapacity(season1)..  X(riverpump,season1) - 401.5*I(riverpump) =L= 0 ; (LHS = 0)
-     
-PumpCapacity(season2)..  X(riverpump,season2) - 401.5*I(riverpump) =L= 0 ; (LHS = 0)
-     
 
 ---- PumpWaterAvailability  =L=  how much water the pump has available to pump
 
@@ -161,20 +159,13 @@ DamCapacity(season1)..  S(season1) - 300*I(lowdam) - 700*I(highdam) =L= 0 ; (LHS
 DamCapacity(season2)..  S(season2) - 300*I(lowdam) - 700*I(highdam) =L= 0 ; (LHS = 0)
      
 
----- SpillLimit  =L=  how much water the dam needs to spill to the river
-
-SpillLimit(season1)..  - S(season1) + Spill(season1) =L= 600 ; (LHS = 0)
-     
-SpillLimit(season2)..  - S(season2) + Spill(season2) =L= 200 ; (LHS = 0)
-     
-
 ---- HighorLowDam  =L=  which dam (high or low) will be built
 
 HighorLowDam..  I(lowdam) + I(highdam) =L= 1 ; (LHS = 0)
      
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 3
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 3
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
-Column Listing      SOLVE HW5Reservoir Using MIP From line 90
+Column Listing      SOLVE HW5Reservoir Using MIP From line 95
 
 
 ---- X  amount of water pulled from said watersource (ac-ft continuous)
@@ -208,38 +199,34 @@ A(area)
        -3       WaterDemand(season2)
 
 
----- S  storage in reservoir between season (acft)
+---- S  storage in reservoir at end of season (acft)
 
 S(season1)
                 (.LO, .L, .UP, .M = 0, 0, +INF, 0)
         1       StorageS1
        -1       StorageS2
         1       DamCapacity(season1)
-       -1       SpillLimit(season1)
 
 S(season2)
                 (.LO, .L, .UP, .M = 0, 0, +INF, 0)
         1       StorageS2
         1       DamCapacity(season2)
-       -1       SpillLimit(season2)
 
 
----- Spill  amount of water sent over the spllway (acft)
+---- Spill  amount of water released from the dam to the river (acft)
 
 Spill(season1)
                 (.LO, .L, .UP, .M = 0, 0, +INF, 0)
        -1       PumpWaterAvailability(season1)
         1       StorageS1
-        1       SpillLimit(season1)
 
 Spill(season2)
                 (.LO, .L, .UP, .M = 0, 0, +INF, 0)
        -1       PumpWaterAvailability(season2)
         1       StorageS2
-        1       SpillLimit(season2)
 
 
----- TCOST  total operating costs ($ continuous)
+---- TCOST  net benefit = returns minus capital and operating costs ($ continuous)
 
 TCOST
                 (.LO, .L, .UP, .M = -INF, 0, +INF, 0)
@@ -251,8 +238,8 @@ TCOST
 I(lowdam)
                 (.LO, .L, .UP, .M = 0, 0, 1, 0)
      6000       ObjectiveFunct
-     -300       SourceUse(lowdam,season1)
-     -300       SourceUse(lowdam,season2)
+     -800       SourceUse(lowdam,season1)
+     -800       SourceUse(lowdam,season2)
      -300       DamCapacity(season1)
      -300       DamCapacity(season2)
         1       HighorLowDam
@@ -260,8 +247,8 @@ I(lowdam)
 I(highdam)
                 (.LO, .L, .UP, .M = 0, 0, 1, 0)
     10000       ObjectiveFunct
-     -700       SourceUse(highdam,season1)
-     -700       SourceUse(highdam,season2)
+     -800       SourceUse(highdam,season1)
+     -800       SourceUse(highdam,season2)
      -700       DamCapacity(season1)
      -700       DamCapacity(season2)
         1       HighorLowDam
@@ -269,14 +256,12 @@ I(highdam)
 I(riverpump)
                 (.LO, .L, .UP, .M = 0, 0, 1, 0)
      8000       ObjectiveFunct
-     -803       SourceUse(riverpump,season1)
-     -803       SourceUse(riverpump,season2)
-     -401.5     PumpCapacity(season1)
-     -401.5     PumpCapacity(season2)
+     -401.5     SourceUse(riverpump,season1)
+     -401.5     SourceUse(riverpump,season2)
 
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 4
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 4
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
-Range Statistics    SOLVE HW5Reservoir Using MIP From line 90
+Range Statistics    SOLVE HW5Reservoir Using MIP From line 95
 
 
 RANGE STATISTICS (ABSOLUTE NON-ZERO FINITE VALUES)
@@ -285,36 +270,36 @@ RHS       [min, max] : [ 1.000E+00, 6.000E+02] - Zero values observed as well
 Bound     [min, max] : [ 1.000E+00, 1.000E+00] - Zero values observed as well
 Matrix    [min, max] : [ 1.000E+00, 1.000E+04]
 
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 5
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 5
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
-Model Statistics    SOLVE HW5Reservoir Using MIP From line 90
+Model Statistics    SOLVE HW5Reservoir Using MIP From line 95
 
 
 MODEL STATISTICS
 
-BLOCKS OF EQUATIONS          10     SINGLE EQUATIONS           20
+BLOCKS OF EQUATIONS           8     SINGLE EQUATIONS           16
 BLOCKS OF VARIABLES           6     SINGLE VARIABLES           15
-NON ZERO ELEMENTS            56     DISCRETE VARIABLES          3
+NON ZERO ELEMENTS            48     DISCRETE VARIABLES          3
 
 
-GENERATION TIME      =        0.047 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 6
+GENERATION TIME      =        0.140 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 6
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
-Solution Report     SOLVE HW5Reservoir Using MIP From line 90
+Solution Report     SOLVE HW5Reservoir Using MIP From line 95
 
 
                S O L V E      S U M M A R Y
 
      MODEL   HW5Reservoir        OBJECTIVE  TCOST
      TYPE    MIP                 DIRECTION  MAXIMIZE
-     SOLVER  CPLEX               FROM LINE  90
+     SOLVER  CPLEX               FROM LINE  95
 
 **** SOLVER STATUS     1 Normal Completion
 **** MODEL STATUS      1 Optimal
-**** OBJECTIVE VALUE            78046.6667
+**** OBJECTIVE VALUE            82150.0000
 
- RESOURCE USAGE, LIMIT          0.094 10000000000.000
- ITERATION COUNT, LIMIT        14    2147483647
+ RESOURCE USAGE, LIMIT          4.750 10000000000.000
+ ITERATION COUNT, LIMIT        16    2147483647
 *** This solver runs with a community license.
 --- GMO setup time: 0.00s
 --- GMO memory 0.50 Mb (peak 0.50 Mb)
@@ -324,20 +309,20 @@ Solution Report     SOLVE HW5Reservoir Using MIP From line 90
 
 
 --- MIP status (101): integer optimal solution.
---- Cplex Time: 0.09sec (det. 0.11 ticks)
+--- Cplex Time: 4.75sec (det. 0.19 ticks)
 
 
 Proven optimal solution
-MIP Solution:        78046.666667    (14 iterations, 0 nodes)
+MIP Solution:        82150.000000    (16 iterations, 0 nodes)
 
-Best possible:       78046.666667
+Best possible:       82150.000000
 Absolute gap:            0.000000
 Relative gap:            0.000000
 
 
                            LOWER          LEVEL          UPPER
 
----- EQU Objective~          .       7.275958E-12          .          
+---- EQU Objective~          .              .              .          
 
   ObjectiveFunct  sum of all operating costs and returns
 
@@ -348,29 +333,22 @@ Relative gap:            0.000000
 season1          .              .            +INF         
 season2          .              .            +INF         
 
----- EQU SourceUse  where the water is going from the reservoir
+---- EQU SourceUse  a source can deliver water only if it is built
 
                          LOWER          LEVEL          UPPER
 
 lowdam   .season1        -INF             .              .          
 lowdam   .season2        -INF             .              .          
-highdam  .season1        -INF         -636.5000          .          
-highdam  .season2        -INF             .              .          
-riverpump.season1        -INF         -499.3333          .          
-riverpump.season2        -INF         -401.5000          .          
-
----- EQU PumpCapacity  max amount of water the pump can deliver
-
-               LOWER          LEVEL          UPPER
-
-season1        -INF          -97.8333          .          
-season2        -INF      5.684342E-14          .          
+highdam  .season1        -INF         -782.5000          .          
+highdam  .season2        -INF          -17.5000          .          
+riverpump.season1        -INF          -36.5000          .          
+riverpump.season2        -INF          -36.5000          .          
 
 ---- EQU PumpWaterAvailability  how much water the pump has available to pump
 
                LOWER          LEVEL          UPPER
 
-season1        -INF          303.6667       365.0000      
+season1        -INF          365.0000       365.0000      
 season2        -INF          365.0000       365.0000      
 
                            LOWER          LEVEL          UPPER
@@ -385,15 +363,8 @@ season2        -INF          365.0000       365.0000
 
                LOWER          LEVEL          UPPER
 
-season1        -INF         -163.5000          .          
+season1        -INF         -117.5000          .          
 season2        -INF         -700.0000          .          
-
----- EQU SpillLimit  how much water the dam needs to spill to the river
-
-               LOWER          LEVEL          UPPER
-
-season1        -INF         -536.5000       600.0000      
-season2        -INF           36.5000       200.0000      
 
                            LOWER          LEVEL          UPPER
 
@@ -407,36 +378,36 @@ season2        -INF           36.5000       200.0000
 
 lowdam   .season1          .              .            +INF         
 lowdam   .season2          .              .            +INF         
-highdam  .season1          .            63.5000        +INF         
-highdam  .season2          .           700.0000        +INF         
-riverpump.season1          .           303.6667        +INF         
-riverpump.season2          .           401.5000        +INF         
+highdam  .season1          .            17.5000        +INF         
+highdam  .season2          .           782.5000        +INF         
+riverpump.season1          .           365.0000        +INF         
+riverpump.season2          .           365.0000        +INF         
 
 ---- VAR A  total area of farmland to be irrigated (ac continous)
 
             LOWER          LEVEL          UPPER
 
-area          .           367.1667        +INF         
+area          .           382.5000        +INF         
 
----- VAR S  storage in reservoir between season (acft)
+---- VAR S  storage in reservoir at end of season (acft)
 
                LOWER          LEVEL          UPPER
 
-season1          .           536.5000        +INF         
+season1          .           582.5000        +INF         
 season2          .              .            +INF         
 
----- VAR Spill  amount of water sent over the spllway (acft)
+---- VAR Spill  amount of water released from the dam to the river (acft)
 
                LOWER          LEVEL          UPPER
 
 season1          .              .            +INF         
-season2          .            36.5000        +INF         
+season2          .              .            +INF         
 
                            LOWER          LEVEL          UPPER
 
----- VAR TCOST             -INF        78046.6667        +INF         
+---- VAR TCOST             -INF        82150.0000        +INF         
 
-  TCOST  total operating costs ($ continuous)
+  TCOST  net benefit = returns minus capital and operating costs ($ continuous)
 
 ---- VAR I  whether or not to use the water source (binary)
 
@@ -450,43 +421,43 @@ riverpump          .             1.0000         1.0000
 **** REPORT SUMMARY :        0     NONOPT
                              0 INFEASIBLE
                              0  UNBOUNDED
-GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 10/20/26 14:38:21 Page 7
+GAMS 54.4.0  9a60ae27 Sep 9, 2026           WEX-WEI x86 64bit/MS Windows - 12/17/26 07:24:19 Page 7
 G e n e r a l   A l g e b r a i c   M o d e l i n g   S y s t e m
 E x e c u t i o n
 
 
-----     93 VARIABLE X.L  amount of water pulled from said watersource (ac-ft continuous)
+----     98 VARIABLE X.L  amount of water pulled from said watersource (ac-ft continuous)
 
               season1     season2
 
-highdam        63.500     700.000
-riverpump     303.667     401.500
+highdam        17.500     782.500
+riverpump     365.000     365.000
 
 
-----     93 VARIABLE I.L  whether or not to use the water source (binary)
+----     98 VARIABLE I.L  whether or not to use the water source (binary)
 
 highdam   1.000,    riverpump 1.000
 
 
-----     93 VARIABLE A.L  total area of farmland to be irrigated (ac continous)
+----     98 VARIABLE A.L  total area of farmland to be irrigated (ac continous)
 
-area 367.167
-
-
-----     93 VARIABLE S.L  storage in reservoir between season (acft)
-
-season1 536.500
+area 382.500
 
 
-----     93 VARIABLE Spill.L  amount of water sent over the spllway (acft)
+----     98 VARIABLE S.L  storage in reservoir at end of season (acft)
 
-season2 36.500
-
-
-----     93 VARIABLE TCOST.L               =    78046.667  total operating costs ($ continuous)
+season1 582.500
 
 
-EXECUTION TIME       =        5.891 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
+----     98 VARIABLE Spill.L  amount of water released from the dam to the river (acft)
+
+                      ( ALL       0.000 )
+
+
+----     98 VARIABLE TCOST.L               =    82150.000  net benefit = returns minus capital and operating costs ($ continuous)
+
+
+EXECUTION TIME       =       13.219 SECONDS      4 MB  54.4.0 9a60ae27 WEX-WEI
 
 
 USER: Course License                                 G260818+0003Ac-GEN
