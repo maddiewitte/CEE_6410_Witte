@@ -5,7 +5,6 @@ USU CEE 6410
 Homework 5
 Fall 2026
 
-
 Problem Statement
 Two water sources are being considered for a farm: a gravity diversion from reservoir (with 2 possible sizes) or
 a pump from a lower river diversion. Base flow in the river adds 2 acft per day under the reservoir and above the
@@ -22,7 +21,7 @@ season (t)      River Inflow (Q) (acft)      Irrigation Demand (acft/acre)
 1               600                          1.0
 2               200                          3.0
 
-Maximize profits from the system.
+Maximize profits from the system, minimize operation costs.
 
 $offText
 
@@ -45,8 +44,8 @@ Parameters
     OperatingCost(watersource)  cost to run the dam or pump per acft of water ($)
         /highdam 0, lowdam 0, riverpump 20/
     Return(farmland)            return per year per acre of farm ($)
-        /area 300/
-;
+        /area 300/;
+        
 * MaxDiversion: dams = 800 acft (total annual inflow, so only turns off gravity diversion when no dam is built)
 * pump = 2.2 acft/day * 182.5 days = 401.5 acft per season.
 
@@ -56,6 +55,7 @@ Positive Variables
     S(season)       storage in reservoir at end of season (acft)
     Spill(season)   amount of water released from the dam to the river (acft)
 ;
+
 Variables
     TCOST           net benefit = returns minus capital and operating costs ($ continuous)
 ;
